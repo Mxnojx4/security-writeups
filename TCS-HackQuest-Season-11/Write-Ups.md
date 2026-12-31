@@ -1,11 +1,11 @@
-TCS HackQuest – Round 1 Write-up
+# TCS HackQuest – Round 1 Write-up
 
-Author: Manoj
-Background: Final-Year Computer Science Student | Cybersecurity Enthusiast | MCA
-Location: Bengaluru, India
-Focus Areas: Web Security, Vulnerability Research, Bug Hunting, and CTFs
+**Author:** Manoj  
+**Background:** Final-Year Computer Science Student | Cybersecurity Enthusiast | MCA  
+**Location:** Bengaluru, India  
+**Focus Areas:** Web Security, Vulnerability Research, Bug Hunting, and CTFs  
 
-Introduction
+## Introduction
 
 Hi! I'm Manoj, a final-year Computer Science student from Bangalore with a strong interest in cybersecurity, particularly web security and vulnerability research.
 
@@ -17,41 +17,47 @@ By the end of the round, I had successfully completed 11 challenges, earning 2,7
 
 The challenges covered a variety of concepts, including:
 
-Web application vulnerabilities
-JWT authentication and authorization flaws
-Client-side security weaknesses
-Cryptography and encoding
-Network traffic analysis
-Digital forensics
-OSINT
-AI agent security and exposed secrets
+- Web application vulnerabilities
+- JWT authentication and authorization flaws
+- Client-side security weaknesses
+- Cryptography and encoding
+- Network traffic analysis
+- Digital forensics
+- OSINT
+- AI agent security and exposed secrets
 
 Some challenges were straightforward once the right artifact or source file was inspected. Others required considerably more investigation, correlation, and patience.
 
 This repository documents my approach, observations, and findings throughout Round 1.
 
-Challenge Summary
-Challenge	Category	Points	Status
-Identity Leak	Cryptography / Certificate Analysis	100	Solved
-Click Bait	Malware Analysis / PowerShell	100	Solved
-Spin Your Luck	Web Security / Business Logic	100	Solved
-Blank Signature	JWT / Authentication	100	Solved
-Secret Kickoff	Encoding / OSINT	100	Solved
-Murphy's Echoes	Network Forensics	300	Solved
-Birth of an Admin	API Security / Authorization	300	Solved
-Ink Doesn't Lie	Cryptography / JWT Validation	400	Solved
-The Forgotten Agent	Digital Forensics / AI Security	500	Solved
-None Shall Pass	JWT / Cryptographic Misconfiguration	500	Solved
-Open Source Secrets	OSINT	400	Incomplete
-Grand-Theft-TukTuk	Web Security	200	Incomplete
+## Challenge Summary
+
+| Challenge | Category | Points | Status |
+|---|---|---:|---|
+| Identity Leak | Cryptography / Certificate Analysis | 100 | Solved |
+| Click Bait | Malware Analysis / PowerShell | 100 | Solved |
+| Spin Your Luck | Web Security / Business Logic | 100 | Solved |
+| Blank Signature | JWT / Authentication | 100 | Solved |
+| Secret Kickoff | Encoding / OSINT | 100 | Solved |
+| Murphy's Echoes | Network Forensics | 300 | Solved |
+| Birth of an Admin | API Security / Authorization | 300 | Solved |
+| Ink Doesn't Lie | Cryptography / JWT Validation | 400 | Solved |
+| The Forgotten Agent | Digital Forensics / AI Security | 500 | Solved |
+| None Shall Pass | JWT / Cryptographic Misconfiguration | 500 | Solved |
+| Open Source Secrets | OSINT | 400 | Incomplete |
+| Grand-Theft-TukTuk | Web Security | 200 | Incomplete |
 
 Total completed: 11 challenges
+
 Total score: 2,700 points
 
-Solved Challenges
-1. Identity Leak – 100 Points
+## Solved Challenges
 
-Category: Certificate Analysis / Information Disclosure
+---
+
+### 1. Identity Leak – 100 Points
+
+**Category: Certificate Analysis / Information Disclosure**
 
 The challenge described an approved request involving a trusted document that somehow exposed sensitive information outside an organization.
 
@@ -61,10 +67,10 @@ Initially, I considered investigating the private key, but the challenge descrip
 
 I extracted the archive and inspected the certificate using OpenSSL:
 
-bash
+```bash
 unzip identity_leak_9e748d1aB6.zip
 openssl x509 -in cert_9e748d1aB6.pem -noout -text
-
+```
 
 While inspecting the X.509 extensions, I noticed an unusual value under Netscape Comment.
 
@@ -72,24 +78,27 @@ The value appeared to be Base64-encoded data.
 
 Decoding that string revealed the hidden information.
 
-Key takeaway: Sensitive information should never be embedded in publicly distributed certificate metadata. Certificate extensions are readable and can expose information to anyone who receives the certificate.
+> **Key takeaway:** Sensitive information should never be embedded in publicly distributed certificate metadata. Certificate extensions are readable and can expose information to anyone who receives the certificate.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{519f2daf78308f659ed42431edf7a9d3}
+```
 
-2. Click Bait – 100 Points
+---
 
-Category: Malware Analysis / PowerShell
+### 2. Click Bait – 100 Points
+
+**Category: Malware Analysis / PowerShell**
 
 This challenge involved a simulated phishing scenario in which a finance employee interacted with a fake browser verification page.
 
 The downloaded archive contained another ZIP file, which included:
 
-A copy of the website.
-An analyst note.
-A PowerShell script named Verification_Tool.ps1.
+- A copy of the website.
+- An analyst note.
+- A PowerShell script named Verification_Tool.ps1.
 
 The analyst note mentioned that the final execution stage had been disabled.
 
@@ -99,51 +108,54 @@ Inside the PowerShell file, I found an encoded variable named $encData.
 
 The decoding function performed the following operations:
 
-Base64 decoding.
-XOR decryption.
-Conversion of the resulting bytes into readable text.
+- Base64 decoding.
+- XOR decryption.
+- Conversion of the resulting bytes into readable text.
 
 The XOR key was split across two different files.
 
 One fragment was present in the PowerShell script:
 
-powershell
+```powershell
 $s6f = "OTVjYg=="
-
+```
 
 The other was hidden in an apparently harmless CSS comment:
 
-css
+```css
 x-content-hash: YjI5OQ==
-
+```
 
 Decoding both fragments:
 
-bash
+```bash
 printf 'OTVjYg==' | base64 -d
 printf 'YjI5OQ==' | base64 -d
-
+```
 
 Combining the decoded fragments produced:
 
-text
+```
 95cbb299
-
+```
 
 I then reproduced the XOR decoding operation using Python, without contacting the inactive command-and-control infrastructure.
 
 The decrypted output contained another PowerShell snippet with the flag embedded in a comment.
 
-Key takeaway: Malware investigations often require correlating information across seemingly unrelated files. Static analysis can also reveal the behavior of suspicious scripts without executing them.
+> **Key takeaway:** Malware investigations often require correlating information across seemingly unrelated files. Static analysis can also reveal the behavior of suspicious scripts without executing them.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{cf6429be1b03a1fa128b9ba65c821456}
+```
 
-3. Spin Your Luck – 100 Points
+---
 
-Category: Web Security / Business Logic
+### 3. Spin Your Luck – 100 Points
+
+**Category: Web Security / Business Logic**
 
 This challenge presented a spinning wheel with unlimited attempts.
 
@@ -151,39 +163,43 @@ Instead of repeatedly interacting with the interface, I inspected the JavaScript
 
 Inside /js/wheel.js, I found that the GRAND_JACKPOT segment existed but was disabled through the configuration:
 
-javascript
+```javascript
 jackpotEnabled: false
-
+```
 
 The application also contained logic that removed jackpot segments from the available selection pool:
 
-javascript
+```javascript
 const pool = config.jackpotEnabled
   ? segments.slice()
   : segments.filter((seg) => !seg.isJackpot);
-
+```
 
 This explained why the jackpot could never be reached through normal interaction with the wheel.
 
 I then inspected the application's claim flow and discovered that it involved two API requests:
 
 A request to /api/spins to obtain a spin ID.
+
 A subsequent request to /api/claim-jackpot to submit the claimed outcome.
 
 The important observation was that the application trusted client-provided outcome information rather than independently validating the result.
 
 The server accepted the claim and returned the flag.
 
-Key takeaway: Security-critical business logic must be enforced server-side. Client-side restrictions should never be treated as authorization or proof of a legitimate transaction.
+> **Key takeaway:** Security-critical business logic must be enforced server-side. Client-side restrictions should never be treated as authorization or proof of a legitimate transaction.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{e655c7247d9e6fa49acecbc5850e2120}
+```
 
-4. Blank Signature – 100 Points
+---
 
-Category: JWT / Authentication
+### 4. Blank Signature – 100 Points
+
+**Category: JWT / Authentication**
 
 This challenge revolved around a login page and an authentication token.
 
@@ -191,25 +207,25 @@ After entering incorrect credentials, the application suggested checking the bro
 
 There, I found the credentials:
 
-text
+```
 cyberpunk / edgerunners
-
+```
 
 After logging in, I accessed /private and noticed that the application identified my account as a regular user.
 
 I inspected the authentication cookie and found a JWT containing three segments:
 
-text
+```
 HEADER.PAYLOAD.SIGNATURE
-
+```
 
 Decoding the payload revealed that the user's role was:
 
-json
+```json
 {
   "role": "user"
 }
-
+```
 
 The challenge title suggested investigating how the application handled missing signatures.
 
@@ -219,16 +235,19 @@ The role could therefore be changed to admin, and the resulting token was accept
 
 After updating the token and refreshing the private page, the application recognized the modified identity and displayed the flag.
 
-Key takeaway: JWT verification must be performed correctly on the server. Applications should never trust user-controlled claims without validating the token's signature and expected algorithm.
+> **Key takeaway:** JWT verification must be performed correctly on the server. Applications should never trust user-controlled claims without validating the token's signature and expected algorithm.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{8051e66c0f6ec4f5519991079e2ff21e}
+```
 
-5. Secret Kickoff – 100 Points
+---
 
-Category: Encoding / Cryptography
+### 5. Secret Kickoff – 100 Points
+
+**Category: Encoding / Cryptography**
 
 This challenge involved two individuals hiding the location of their football matches inside an email conversation.
 
@@ -236,10 +255,10 @@ After registering and logging in, I downloaded the provided secret-kickoff.mbox 
 
 I inspected the mailbox:
 
-bash
+```bash
 file secret-kickoff.mbox
 sed -n '1,220p' secret-kickoff.mbox
-
+```
 
 The final email contained a sequence of decimal values followed by +C.
 
@@ -249,9 +268,9 @@ After rounding the results to the nearest integer, I mapped the numbers to lette
 
 The first decoded string was:
 
-text
+```
 PLCQMBXZEYLOBXIOFADB
-
+```
 
 However, this did not appear to represent a meaningful location.
 
@@ -259,38 +278,41 @@ The +C suffix provided the next clue: a Caesar cipher shift of three positions.
 
 Applying the shift produced:
 
-text
+```
 SOFTPEACHBOREALRIDGE
-
+```
 
 I submitted this location through the challenge interface, which confirmed the answer and revealed the flag.
 
-Key takeaway: Challenge descriptions often contain multiple layers of hints. Combining mathematical transformations with classical cryptography can reveal the intended message.
+> **Key takeaway:** Challenge descriptions often contain multiple layers of hints. Combining mathematical transformations with classical cryptography can reveal the intended message.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{d0f5293a0fef122a542354bf65c72643}
+```
 
-6. Murphy's Echoes – 300 Points
+---
 
-Category: Network Forensics / Covert Communication
+### 6. Murphy's Echoes – 300 Points
+
+**Category: Network Forensics / Covert Communication**
 
 This challenge involved investigating a PCAP file where sensitive information had supposedly been leaked despite outgoing packet contents being inspected.
 
 The filename was:
 
-text
+```
 Murphys_Echoes_b2D277751A.pcap
-
+```
 
 The title suggested investigating ICMP traffic.
 
 I opened the capture in Wireshark and filtered the relevant packets:
 
-wireshark
+```wireshark
 ip.src == 10.8.0.7 && ip.proto == 1
-
+```
 
 Most of the traffic appeared unrelated.
 
@@ -300,39 +322,42 @@ The payload itself did not appear to contain changing information, so I investig
 
 Two fields stood out:
 
-Identification
-Fragment Offset
+- Identification
+- Fragment Offset
 
 A sequence of Identification values appeared to represent positions in the hidden message, while the corresponding Fragment Offset values represented character codes.
 
 The first five decoded characters were:
 
-text
+```
 HQ11{
-
+```
 
 This confirmed that the information was being carried through IPv4 header metadata rather than the visible packet payload.
 
 I used tshark, sort, and awk to reconstruct the message from the supplied capture.
 
-Key takeaway: Network investigations should not focus exclusively on packet payloads. Protocol metadata and header fields can also contain information relevant to forensic analysis.
+> **Key takeaway:** Network investigations should not focus exclusively on packet payloads. Protocol metadata and header fields can also contain information relevant to forensic analysis.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{a1e4d27be4b9cba20829bb9904591403}
+```
 
-7. Birth of an Admin – 300 Points
+---
 
-Category: API Security / Broken Authorization
+### 7. Birth of an Admin – 300 Points
+
+**Category: API Security / Broken Authorization**
 
 The challenge required starting with a guest account and investigating how the application exposed its administrative functionality.
 
 The public JavaScript revealed guest credentials:
 
-text
+```
 ctfplayer@hq.com / welcome123
-
+```
 
 After logging in, I received a regular user token.
 
@@ -344,18 +369,18 @@ One particularly interesting discovery was that the application exposed an older
 
 The deprecated method:
 
-text
+```
 system.listAllMethods
-
+```
 
 revealed internal RPC methods that were not included in the normal method listing.
 
 Among them were:
 
-text
+```
 admin.getUserDetails
 debug.getSessionToken
-
+```
 
 The investigation showed that sensitive administrative information was accessible through insufficiently protected RPC functionality.
 
@@ -363,23 +388,28 @@ The guest account could retrieve administrative account information, including a
 
 This allowed access to the restricted /secrets page.
 
-Key takeaway: Hiding internal endpoints or deprecating API methods does not provide security. Every sensitive API operation must independently enforce authentication and authorization.
+> **Key takeaway:** Hiding internal endpoints or deprecating API methods does not provide security. Every sensitive API operation must independently enforce authentication and authorization.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{843deb2ed12ebae8741ec5caedc9817d}
+```
 
-8. Ink Doesn't Lie – 400 Points
+---
 
-Category: Cryptography / JWT Validation / Digital Forensics
+### 8. Ink Doesn't Lie – 400 Points
+
+**Category: Cryptography / JWT Validation / Digital Forensics**
 
 This was one of the more interesting challenges because it required distinguishing genuine session records from forged ones.
 
 The supplied artifact was a production cache export containing:
 
 Encrypted session records.
+
 A sealing keyring.
+
 A JWT signing keyring.
 
 The challenge explicitly warned that some records had been forged to look legitimate.
@@ -404,22 +434,25 @@ The remaining records contained convincing-looking but invalid secrets.
 
 The valid record belonged to:
 
-text
+```
 session:55ed1040
-
+```
 
 Its associated secret was the actual challenge flag.
 
-Key takeaway: Decoding or decrypting data does not automatically establish authenticity. Cryptographic integrity checks are essential when investigating potentially manipulated records.
+> **Key takeaway:** Decoding or decrypting data does not automatically establish authenticity. Cryptographic integrity checks are essential when investigating potentially manipulated records.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{a6059966b3a23a8409bbfefd69f8e4ba}
+```
 
-9. The Forgotten Agent – 500 Points
+---
 
-Category: Digital Forensics / AI Security / Incident Investigation
+### 9. The Forgotten Agent – 500 Points
+
+**Category: Digital Forensics / AI Security / Incident Investigation**
 
 This was one of the most investigation-heavy challenges I completed.
 
@@ -429,33 +462,34 @@ The deployment documentation was missing, but the relevant logs were still avail
 
 The README specified that the flag consisted of four components:
 
-text
-Initial Process ID : Agent ID : Trust Boundary : Secret Value
 
+```
+Initial Process ID : Agent ID : Trust Boundary : Secret Value
+```
 
 This gave me a clear investigation structure.
 
-Endpoint Investigation
+#### Endpoint Investigation
 
 I started with the browser download logs and found a suspicious installer:
 
-text
+```
 msupdate_check.msi
-
+```
 
 I then examined endpoint process events and identified a PowerShell process launched by Chrome with an encoded command.
 
 The initial process ID was:
 
-text
+```
 41697
-
+```
 
 A later process had a different PID, but its parent was the original PowerShell process.
 
 Since the challenge required the initial malicious process, I retained the original PID.
 
-AI Gateway Investigation
+#### AI Gateway Investigation
 
 Next, I moved to the AI gateway access logs.
 
@@ -463,40 +497,40 @@ I identified an external request using the legacy gateway to interact with agent
 
 Following the request ID into the agent execution history revealed:
 
-text
+```
 Agent ID: AG-03
 Agent Name: retrieval-assistant-v1
-
+```
 
 Interestingly, the deployment manifests for other agents were available, but the documentation for AG-03 was missing.
 
 Despite that, the agent was still active.
 
-Secret Access Investigation
+#### Secret Access Investigation
 
 The execution history revealed that the agent ran under a shared service identity:
 
-text
+```
 svc-tool-worker-shared
-
+```
 
 It also invoked a tool named:
 
-text
+```
 secret_fetch
-
+```
 
 The tool-call record identified the requested secret:
 
-text
+```
 secret/prod/infra/model-signing-key
-
+```
 
 The trust-boundary label was:
 
-text
+```
 TB-2
-
+```
 
 I verified its meaning using the supplied trust-boundary documentation.
 
@@ -504,24 +538,27 @@ Finally, I correlated the request ID with the Vault audit log and identified the
 
 The investigation provided all four required components.
 
-Key takeaway: Modern security investigations increasingly involve correlating endpoint telemetry, gateway logs, agent execution histories, identity information, and secrets-management audit trails.
+> **Key takeaway:** Modern security investigations increasingly involve correlating endpoint telemetry, gateway logs, agent execution histories, identity information, and secrets-management audit trails.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{41697:AG-03:TB-2:MSK-2024-PROD-d513085b}
+```
 
-10. None Shall Pass – 500 Points
+---
 
-Category: JWT / Authentication / Cryptographic Misconfiguration
+### 10. None Shall Pass – 500 Points
+
+**Category: JWT / Authentication / Cryptographic Misconfiguration**
 
 This was arguably the most challenging web security problem I solved during Round 1.
 
 The application provided a guest login:
 
-text
+```
 guest / guest
-
+```
 
 After logging in, I inspected the authentication cookie and found a JWT using the RS256 algorithm.
 
@@ -547,67 +584,73 @@ The challenge's reference to "nobody" provided the clue for the modified identit
 
 After the identity and role changes were accepted by the application, the dashboard displayed the flag.
 
-Key takeaway: Cryptographic algorithms are only as secure as their key management. Using a publicly available private key completely undermines the security guarantees of an otherwise valid RS256 implementation.
+> **Key takeaway:** Cryptographic algorithms are only as secure as their key management. Using a publicly available private key completely undermines the security guarantees of an otherwise valid RS256 implementation.
 
-Flag:
+**Flag**
 
-text
+```text
 HQ11{b523c5ea721f3d036948ed35df228363}
+```
 
-Challenges I Couldn't Complete
+## Challenges I Couldn't Complete
 
 I also investigated two additional challenges but couldn't reach their final flags during the competition.
 
 I have included them here because documenting incomplete investigations is just as important as documenting successful ones.
 
-11. Open Source Secrets – 400 Points
+---
 
-Category: OSINT
+### 11. Open Source Secrets – 400 Points
+
+**Category: OSINT**
 
 The challenge provided an expired token-like value.
 
 Decoding the payload revealed information associated with a user:
 
-json
+```json
 {
   "user_id": 1,
   "username": "camy-anderson",
   "role": "user"
 }
-
+```
 
 I used the username as the starting point for an OSINT investigation.
 
 Searching across social platforms led me to a GitHub profile associated with the username:
 
-text
+```
 camy-anderson
-
+```
 
 The profile contained a repository that appeared relevant to the challenge.
 
 Unfortunately, I did not complete the subsequent repository investigation or recover the flag.
 
-Status: Incomplete.
+**Status: Incomplete.**
 
-12. Grand-Theft-TukTuk – 200 Points
+---
 
-Category: Web Security / Request Analysis
+### 12. Grand-Theft-TukTuk – 200 Points
+
+**Category: Web Security / Request Analysis**
 
 The challenge presented a themed 403 Forbidden page.
 
 The description contained two interesting clues:
 
 "The Console Which Plays It Best"
+
 A release in a location where midnight arrives first.
 
 I started by investigating the User-Agent requirement.
 
 Changing the User-Agent to values associated with gaming consoles, including PS5 and Xbox Series X, changed the page footer to:
 
-text
+```
 Console Configured
-
+```
 
 This confirmed that the application was checking the supplied client information.
 
@@ -619,9 +662,9 @@ I tested several possible request variations involving headers, URL parameters, 
 
 Unfortunately, I couldn't identify the remaining condition required to access the challenge.
 
-Status: Incomplete.
+**Status: Incomplete.**
 
-Final Thoughts
+## Final Thoughts
 
 TCS HackQuest Round 1 was a genuinely interesting experience.
 
@@ -629,11 +672,11 @@ What I enjoyed most was the variety of problems. It wasn't just about finding a 
 
 A few personal highlights:
 
-Identity Leak: A quick reminder that even certificate metadata can become an information-disclosure issue.
-Spin Your Luck: A good example of why client-side business logic should never be trusted.
-Ink Doesn't Lie: One of my favorite challenges because it required distinguishing authentic records from convincing forgeries.
-The Forgotten Agent: A challenging investigation involving endpoint telemetry, AI infrastructure, and secrets management.
-None Shall Pass: Probably my biggest highlight. Discovering the reused private key was the turning point that made the entire challenge come together.
+- Identity Leak: A quick reminder that even certificate metadata can become an information-disclosure issue.
+- Spin Your Luck: A good example of why client-side business logic should never be trusted.
+- Ink Doesn't Lie: One of my favorite challenges because it required distinguishing authentic records from convincing forgeries.
+- The Forgotten Agent: A challenging investigation involving endpoint telemetry, AI infrastructure, and secrets management.
+- None Shall Pass: Probably my biggest highlight. Discovering the reused private key was the turning point that made the entire challenge come together.
 
 I finished the round with 11 successful challenges and 2,700 points.
 
